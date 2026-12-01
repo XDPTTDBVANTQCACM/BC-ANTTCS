@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Báo cáo ANTT cơ sở – Công an tỉnh Cà Mau",
+  "short_name": "ANTT Cơ sở",
+  "description": "Hệ thống báo cáo số liệu và quản lý lực lượng tham gia bảo vệ ANTT ở cơ sở – Công an tỉnh Cà Mau",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#102c41",
+  "theme_color": "#102c41",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

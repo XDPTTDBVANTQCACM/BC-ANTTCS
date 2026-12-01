@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!--
+  TRANG KHỞI ĐỘNG "ANTT Cơ sở" – Hệ thống báo cáo ANTT cơ sở, Công an tỉnh Cà Mau
+  Mục đích: thêm vào màn hình chính iPhone (Safari) / cài như ứng dụng trên Android (Chrome, Samsung Internet, Cốc Cốc)
+  với ĐÚNG biểu tượng logo lực lượng tham gia bảo vệ ANTT ở cơ sở và tên "ANTT Cơ sở".
+  (Google Apps Script không cho đặt biểu tượng riêng nên dùng trang nhỏ này làm "cửa vào".)
+
+  CHỈ CẦN SỬA 01 DÒNG: dán link ứng dụng (kết thúc bằng /exec) vào APP_URL.
+  CHE_DO: 'nhung'  = mở ứng dụng ngay trong trang này, toàn màn hình (mặc định).
+                     Cần khai báo link trang này ở sheet CaiDat, khóa URL_TRANG_KHOI_DONG (bản 1.11.2 trở lên),
+                     ứng dụng mới cho phép nhúng; chưa khai báo thì trang sẽ trắng.
+          'chuyen' = chuyển thẳng sang link ứng dụng (dùng nếu chế độ 'nhung' gặp trục trặc, VD tải file trên một số máy)
+-->
+<script>
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbweC9lAOogpW4QhL7PGvFa340tU5Zu2onkqF6Y8V6s3w-eJgKwsosAxy_qgV3asAKbm/exec';
+  var CHE_DO = 'nhung';
+</script>
+<title>ANTT Cơ sở</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ANTT Cơ sở">
+<meta name="application-name" content="ANTT Cơ sở">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#102c41">
+<meta name="description" content="Báo cáo số liệu, quản lý lực lượng tham gia bảo vệ ANTT ở cơ sở – Công an tỉnh Cà Mau">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<style>
+  html, body { margin: 0; height: 100%; background: #102c41; overflow: hidden; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #f3f6f8; opacity: 0; transition: opacity .25s; }
+  #app.on { opacity: 1; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #ffe3a3; text-align: center; padding: 24px; background: radial-gradient(circle at 50% 38%, #1d4d6d 0, #102c41 62%); }
+  #splash img { width: 150px; height: 150px; border-radius: 34px; box-shadow: 0 16px 44px rgba(0,0,0,.45); }
+  #splash b { font-size: 20px; letter-spacing: .3px; color: #fff; }
+  #splash small { font-size: 13.5px; opacity: .9; max-width: 320px; line-height: 1.45; }
+  .dots { display: flex; gap: 7px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #f2b84b; animation: d 1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes d { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+  #direct { display: none; margin-top: 4px; background: #f2b84b; color: #102c41; font-weight: 800; font-size: 15px; padding: 12px 22px; border-radius: 14px; text-decoration: none; }
+  #hint { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); background: rgba(12,32,48,.97); color: #fff; border-radius: 16px; padding: 12px 40px 12px 14px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: none; z-index: 5; }
+  #hint b { color: #ffe3a3; } #hint .x { position: absolute; top: 8px; right: 8px; background: none; border: 0; color: #fff; font-size: 20px; line-height: 1; padding: 4px 8px; }
+  #hint .row { display: flex; gap: 8px; margin-top: 9px; }
+  #hint .row button { flex: 1; border: 0; border-radius: 12px; padding: 10px 8px; font-weight: 800; font-size: 14px; }
+  #instBtn { display: none; background: #f2b84b; color: #102c41; } #guideBtn { background: rgba(255,255,255,.14); color: #fff; }
+  #guide { position: fixed; inset: 0; z-index: 9; background: #f3f6f8; color: #183146; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #guide .gh { position: sticky; top: 0; background: #102c41; color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 12px; z-index: 2; }
+  #guide .gh img { width: 42px; height: 42px; border-radius: 10px; } #guide .gh b { flex: 1; font-size: 16px; } #guide .gh small { display: block; font-weight: 400; font-size: 12px; color: #ffe3a3; }
+  #guide .gh button { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 14px; }
+  #guide .tabs { display: flex; gap: 6px; margin: 14px 16px 4px; background: #e2e9ee; border-radius: 13px; padding: 4px; }
+  #guide .tabs button { flex: 1; border: 0; background: none; border-radius: 10px; padding: 10px 6px; font-weight: 700; font-size: 14.5px; color: #4b6170; }
+  #guide .tabs button.on { background: #fff; color: #102c41; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  #guide .pane { display: none; padding: 6px 16px 30px; } #guide .pane.on { display: block; }
+  #guide h3 { font-size: 15px; margin: 16px 2px 8px; color: #102c41; }
+  #guide ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  #guide li { counter-increment: s; position: relative; background: #fff; border: 1px solid #e2e9ee; border-radius: 14px; padding: 11px 12px 11px 50px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.5; }
+  #guide li::before { content: counter(s); position: absolute; left: 12px; top: 11px; width: 26px; height: 26px; border-radius: 8px; background: #102c41; color: #ffe3a3; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  #guide .k { display: inline-block; background: #f3f6f8; border: 1px solid #d5dee5; border-radius: 6px; padding: 0 6px; font-weight: 700; }
+  #guide .note { background: #fff6dd; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #5b4300; margin-top: 10px; }
+  #guide .done { background: #e7f6ec; color: #067647; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; margin: 12px 16px 0; display: none; }
+  #guide .go { display: block; margin: 16px 16px 0; text-align: center; background: #102c41; color: #ffe3a3; border-radius: 14px; padding: 13px; font-weight: 800; text-decoration: none; font-size: 15px; }
+  #guide .inst2 { display: none; width: calc(100% - 32px); margin: 12px 16px 0; background: #f2b84b; color: #102c41; border: 0; border-radius: 14px; padding: 13px; font-weight: 800; font-size: 15.5px; }
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="apple-touch-icon.png" alt="Lực lượng tham gia bảo vệ ANTT ở cơ sở">
+  <b>ANTT Cơ sở</b>
+  <small>Báo cáo số liệu &amp; quản lý lực lượng tham gia bảo vệ ANTT ở cơ sở – Công an tỉnh Cà Mau</small>
+  <div class="dots"><i></i><i></i><i></i></div>
+  <a id="direct" href="#">Mở ứng dụng</a>
+</div>
+<div id="hint"><button class="x" aria-label="Đóng">×</button><span id="hintTxt"></span>
+  <div class="row"><button id="instBtn">Cài đặt ngay</button><button id="guideBtn">Xem hướng dẫn</button></div></div>
+
+<div id="guide" role="dialog" aria-label="Hướng dẫn thêm vào màn hình chính">
+  <div class="gh"><img src="icon-192.png" alt=""><b>Thêm vào màn hình chính<small>Biểu tượng ANTT cơ sở · tên "ANTT Cơ sở"</small></b><button id="gClose">Đóng</button></div>
+  <div class="done" id="gDone">✓ Đồng chí đang mở từ biểu tượng trên màn hình chính – đã cài xong.</div>
+  <button class="inst2" id="instBtn2">Cài đặt "ANTT Cơ sở" ngay</button>
+  <div class="tabs"><button data-t="and">Android</button><button data-t="ios">iPhone / iPad</button></div>
+  <div class="pane" data-p="and">
+    <h3>Chrome (đa số máy Android)</h3>
+    <ol>
+      <li>Mở <b>Chrome</b>, vào đúng link trang này (link <b>github.io</b>), chờ ứng dụng tải xong.</li>
+      <li>Cuối màn hình có nút <b>Cài đặt ngay</b> → bấm → <b>Cài đặt</b>. Xong.</li>
+      <li>Không có nút: bấm <span class="k">⋮</span> (góc trên phải) → <b>Cài đặt ứng dụng</b> (hoặc <b>Thêm vào màn hình chính</b>) → <b>Cài đặt</b>/<b>Thêm</b>.</li>
+      <li>Ra màn hình chính: có biểu tượng logo <b>Bảo vệ ANTT</b>, tên <b>ANTT Cơ sở</b>. Mở lên là toàn màn hình.</li>
+    </ol>
+    <h3>Samsung Internet (máy Samsung)</h3>
+    <ol><li>Mở link → bấm <span class="k">☰</span> (góc dưới phải) → <b>Thêm trang vào</b> → <b>Màn hình chờ</b> (hoặc biểu tượng <span class="k">⬇</span> <b>Cài đặt</b> trên thanh địa chỉ).</li></ol>
+    <h3>Cốc Cốc</h3>
+    <ol><li>Mở link → <span class="k">⋮</span> → <b>Thêm vào màn hình chính</b> → <b>Thêm</b>.</li></ol>
+    <div class="note"><b>Mở từ Zalo:</b> không cài được. Bấm <span class="k">⋯</span> (góc trên phải) → <b>Mở bằng trình duyệt</b> rồi làm như trên.<br>
+      <b>Đã có biểu tượng cũ</b> (link script.google.com): nhấn giữ → <b>Gỡ/Xóa</b> để khỏi trùng. Lần đầu mở từ biểu tượng mới phải đăng nhập lại 01 lần.<br>
+      <b>File Excel/PDF tải về</b> nằm trong mục <b>Tải xuống</b> (Files/Tệp của tôi); nút <b>Chia sẻ</b> trong ứng dụng gửi thẳng file qua Zalo.</div>
+  </div>
+  <div class="pane" data-p="ios">
+    <h3>Safari (iPhone, iPad)</h3>
+    <ol>
+      <li>Mở link trang này bằng <b>Safari</b> (không mở trong Zalo, Chrome).</li>
+      <li>Bấm nút <b>Chia sẻ</b> <span class="k">⬆︎</span> (ô vuông có mũi tên, ở thanh dưới hoặc trên).</li>
+      <li>Kéo xuống, chọn <b>Thêm vào MH chính</b>.</li>
+      <li>Tên đã điền sẵn <b>ANTT Cơ sở</b> → bấm <b>Thêm</b> (góc trên phải).</li>
+    </ol>
+    <div class="note"><b>Mở từ Zalo:</b> bấm <span class="k">⋯</span> → <b>Mở bằng trình duyệt</b> (Safari) rồi làm như trên.<br>
+      <b>Đã có biểu tượng cũ</b>: nhấn giữ → <b>Xóa bookmark</b>. Lần đầu mở từ biểu tượng mới phải đăng nhập lại 01 lần.<br>
+      <b>File PDF/Excel:</b> bấm <b>Tải về</b> → mở trong ứng dụng <b>Tệp</b> › <b>Tải về</b>; hoặc bấm <b>Chia sẻ</b> để gửi Zalo, lưu vào Tệp, in AirPrint. Nếu trên máy cũ bấm Tải về không có phản hồi, đổi <b>CHE_DO</b> thành <b>'chuyen'</b>.</div>
+  </div>
+  <a class="go" href="#" id="gGo">Vào ứng dụng</a>
+</div>
+<script>
+  (function () {
+    var $ = function (s) { return document.querySelector(s); };
+    var direct = $('#direct'), hint = $('#hint'), txt = $('#hintTxt'), inst = $('#instBtn'), inst2 = $('#instBtn2'), guide = $('#guide');
+    direct.href = APP_URL;
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var inApp = /Zalo|FBAN|FBAV|Instagram|Line\//i.test(ua);
+    var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var seen = function () { try { return !!localStorage.getItem('anttcs_hint'); } catch (e) { return false; } };
+    var hide = function () { hint.style.display = 'none'; try { localStorage.setItem('anttcs_hint', '1'); } catch (e) { } };
+    hint.querySelector('.x').onclick = hide;
+    var show = function (html, keep) { txt.innerHTML = html; hint.style.display = 'block'; if (!keep) setTimeout(function () { if (inst.style.display !== 'block') hint.style.display = 'none'; }, 15000); };
+    var tab = function (t) {
+      [].forEach.call(document.querySelectorAll('#guide .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+      [].forEach.call(document.querySelectorAll('#guide .pane'), function (p) { p.classList.toggle('on', p.getAttribute('data-p') === t); });
+    };
+    [].forEach.call(document.querySelectorAll('#guide .tabs button'), function (b) { b.onclick = function () { tab(b.getAttribute('data-t')); }; });
+    var openGuide = function () { tab(isIOS ? 'ios' : 'and'); $('#gDone').style.display = standalone ? 'block' : 'none'; guide.style.display = 'block'; hint.style.display = 'none'; };
+    $('#guideBtn').onclick = openGuide;
+    $('#gClose').onclick = function () { guide.style.display = 'none'; };
+    $('#gGo').onclick = function (e) { e.preventDefault(); guide.style.display = 'none'; };
+    var wantGuide = /[?&#]huongdan\b/i.test(location.search + location.hash);
+
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e;
+      if (standalone) return;
+      inst.style.display = 'block'; inst2.style.display = 'block';
+      if (guide.style.display !== 'block') show('Cài <b>ANTT Cơ sở</b> lên điện thoại để mở nhanh từ màn hình chính, có biểu tượng lực lượng ANTT cơ sở.', true);
+    });
+    var doInstall = function () {
+      if (!deferred) { openGuide(); return; }
+      deferred.prompt();
+      deferred.userChoice.then(function (c) { deferred = null; inst.style.display = 'none'; inst2.style.display = 'none'; if (c && c.outcome === 'accepted') { hide(); guide.style.display = 'none'; } else hint.style.display = 'none'; });
+    };
+    inst.onclick = doInstall; inst2.onclick = doInstall;
+    window.addEventListener('appinstalled', function () { hide(); guide.style.display = 'none'; });
+
+    if (wantGuide) openGuide();
+    else if (!standalone && !seen()) {
+      if (inApp) show('Đang mở trong Zalo/Facebook: bấm <b>⋯</b> → <b>Mở bằng trình duyệt</b> (Chrome hoặc Safari) để thêm vào màn hình chính.', true);
+      else if (isIOS) show('Thêm vào màn hình iPhone: bấm <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b> → <b>Thêm</b>.');
+      else if (isAndroid) setTimeout(function () { if (!deferred) show('Thêm vào màn hình Android: bấm <b>⋮</b> (góc trên phải) → <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.'); }, 2500);
+      else show('Mở link này trên điện thoại (Android: Chrome · iPhone: Safari) để thêm biểu tượng <b>ANTT Cơ sở</b> vào màn hình chính.');
+    }
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () { });
+
+    if (CHE_DO === 'chuyen' || APP_URL.indexOf('DAN_MA') >= 0) {
+      if (APP_URL.indexOf('DAN_MA') >= 0) { document.querySelector('#splash small').textContent = 'Chưa dán link ứng dụng vào trang khởi động (APP_URL).'; document.querySelector('.dots').style.display = 'none'; return; }
+      if (wantGuide) return;
+      location.replace(APP_URL); setTimeout(function () { direct.style.display = 'inline-block'; }, 4000); return;
+    }
+    if (!navigator.onLine) { document.querySelector('#splash small').textContent = 'Không có kết nối mạng. Kiểm tra mạng rồi mở lại.'; direct.style.display = 'inline-block'; return; }
+    var f = document.createElement('iframe');
+    f.id = 'app'; f.title = 'ANTT Cơ sở'; f.allow = 'clipboard-write; web-share';
+    f.src = APP_URL;
+    f.onload = function () { f.className = 'on'; setTimeout(function () { document.getElementById('splash').style.display = 'none'; }, 300); };
+    document.body.appendChild(f);
+    setTimeout(function () { if (f.className !== 'on') direct.style.display = 'inline-block'; }, 15000);
+  })();
+</script>
+</body>
+</html>
